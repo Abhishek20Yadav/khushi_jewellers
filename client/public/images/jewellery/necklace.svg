@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="240" y2="200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF5EB"/>
+      <stop offset="1" stop-color="#F7E1E8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="60" y1="35" x2="180" y2="165" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E7BE62"/>
+      <stop offset="0.5" stop-color="#C8962E"/>
+      <stop offset="1" stop-color="#9A6D18"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="200" rx="18" fill="url(#bg)"/>
+  <path d="M55 45C55 104 86 138 120 138C154 138 185 104 185 45" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M70 54C74 98 95 122 120 122C145 122 166 98 170 54" stroke="#E7BE62" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round"/>
+  <circle cx="88" cy="126" r="5" fill="#4A0E2B" stroke="#E7BE62" stroke-width="2"/>
+  <circle cx="152" cy="126" r="5" fill="#4A0E2B" stroke="#E7BE62" stroke-width="2"/>
+  <path d="M120 134L133 152L120 172L107 152L120 134Z" fill="#7A1D4A" stroke="url(#gold)" stroke-width="3"/>
+  <circle cx="120" cy="153" r="4" fill="#FFF5EB"/>
+  <circle cx="120" cy="177" r="3.5" fill="url(#gold)"/>
+</svg>

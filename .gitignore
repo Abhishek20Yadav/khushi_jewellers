@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Uploaded product & rate images (keep folder structure)
+server/uploads/products/*
+!server/uploads/products/.gitkeep
+server/uploads/rates/*
+!server/uploads/rates/.gitkeep

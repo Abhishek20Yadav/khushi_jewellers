@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+const objectIdRegex = /^[a-fA-F0-9]{24}$/;
+
+export const productIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().regex(objectIdRegex, "Invalid product ID"),
+  }),
+});
+
+export const listProductsQuerySchema = z.object({
+  query: z.object({
+    type: z.string().trim().optional(),
+    q: z.string().trim().max(100).optional(),
+    sort: z.enum(["featured", "price_asc", "price_desc", "newest"]).optional().default("featured"),
+    featured: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((val) => (val === undefined ? undefined : val === "true")),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  }),
+});
+
+export const createProductSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(2, "Product name is required").max(140),
+    category: z.enum(["Jewellery"]).default("Jewellery"),
+    type: z.string().trim().min(2, "Jewellery type is required").max(60),
+    price: z.coerce.number().min(0, "Price cannot be negative"),
+    mrp: z.coerce.number().min(0).optional(),
+    image: z.string().trim().max(500).optional().default(""),
+    icon: z.string().trim().max(16).optional().default("💍"),
+    description: z.string().trim().max(1000).default(""),
+    stock: z.coerce.number().int().min(0, "Stock cannot be negative").default(50),
+    featured: z.boolean().default(false),
+  }),
+});
+
+export const updateProductSchema = z.object({
+  params: z.object({
+    id: z.string().regex(objectIdRegex, "Invalid product ID"),
+  }),
+  body: createProductSchema.shape.body.partial(),
+});
