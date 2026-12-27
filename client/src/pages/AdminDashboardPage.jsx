@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, Boxes, IndianRupee, PackageCheck } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AdminContactTab } from "@/features/admin/components/AdminContactTab";
 import { AdminOrdersTab } from "@/features/admin/components/AdminOrdersTab";
 import { AdminProductsTab } from "@/features/admin/components/AdminProductsTab";
 import { AdminRateTab } from "@/features/admin/components/AdminRateTab";
@@ -13,7 +14,9 @@ export function AdminDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
   const [tab, setTab] = useState(
-    initialTab === "orders" || initialTab === "rates" ? initialTab : "products"
+    initialTab === "orders" || initialTab === "rates" || initialTab === "contact"
+      ? initialTab
+      : "products"
   );
   const [statusFilter, setStatusFilter] = useState(undefined);
   const { t } = useTranslation();
@@ -113,6 +116,17 @@ export function AdminDashboardPage() {
         >
           {t.admin.tabRates}
         </button>
+        <button
+          type="button"
+          onClick={() => selectTab("contact")}
+          className={`rounded-full border px-5 py-2 text-sm font-medium transition ${
+            tab === "contact"
+              ? "border-wine bg-wine text-white"
+              : "border-line bg-white text-ink hover:border-wine/40"
+          }`}
+        >
+          {t.contact.tabLabel}
+        </button>
       </div>
 
       {tab === "products" ? (
@@ -123,8 +137,10 @@ export function AdminDashboardPage() {
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
         />
-      ) : (
+      ) : tab === "rates" ? (
         <AdminRateTab />
+      ) : (
+        <AdminContactTab />
       )}
     </section>
   );

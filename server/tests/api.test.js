@@ -6,6 +6,7 @@ import { env } from "../src/config/env.js";
 import * as orderService from "../src/services/order.service.js";
 import * as productService from "../src/services/product.service.js";
 import * as rateService from "../src/services/rate.service.js";
+import * as settingsService from "../src/services/settings.service.js";
 import { AppError } from "../src/utils/AppError.js";
 
 const app = createApp();
@@ -201,5 +202,39 @@ describe("Khushi Jewellers API v1", () => {
 
     expect(adminPut.status).toBe(200);
     expect(adminPut.body.data.goldRate).toBe("129578");
+  });
+
+  it("GET & PUT /api/v1/settings returns and updates shop contact details", async () => {
+    vi.spyOn(settingsService, "getShopSettings").mockResolvedValue({
+      ownerName: "प्रो. विकास सोनी जी",
+      phone: "9876543210",
+      whatsapp: "9876543210",
+      timings: "सुबह 10:00 – रात 8:00 बजे तक",
+    });
+
+    const getRes = await request(app).get("/api/v1/settings");
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.data.phone).toBe("9876543210");
+
+    const unauthPut = await request(app)
+      .put("/api/v1/settings")
+      .send({ phone: "9876543210" });
+    expect(unauthPut.status).toBe(401);
+
+    const adminToken = makeToken({ id: "507f1f77bcf86cd799439001", isAdmin: true });
+    vi.spyOn(settingsService, "upsertShopSettings").mockResolvedValue({
+      ownerName: "प्रो. विकास सोनी जी",
+      phone: "9876543210",
+      whatsapp: "9876543210",
+      timings: "10 AM – 8 PM",
+    });
+
+    const adminPut = await request(app)
+      .put("/api/v1/settings")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ phone: "9876543210", timings: "10 AM – 8 PM" });
+
+    expect(adminPut.status).toBe(200);
+    expect(adminPut.body.data.phone).toBe("9876543210");
   });
 });
