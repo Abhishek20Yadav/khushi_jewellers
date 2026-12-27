@@ -17,7 +17,7 @@ export function useLoginMutation(onSuccess) {
       const t = getTranslation(useLanguageStore.getState().lang);
       setAuth(data.token, data.user);
       toast.success(formatTemplate(t.auth.welcomeBack, { name: data.user.name }));
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (err) => {
       toast.error(getErrorMessage(err));
@@ -37,7 +37,7 @@ export function useRegisterMutation(onSuccess) {
       const t = getTranslation(useLanguageStore.getState().lang);
       setAuth(data.token, data.user);
       toast.success(formatTemplate(t.auth.welcomeNew, { name: data.user.name }));
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (err) => {
       toast.error(getErrorMessage(err));

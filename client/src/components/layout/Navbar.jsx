@@ -101,10 +101,10 @@ export function Navbar() {
               {user.isAdmin && (
                 <Link
                   to="/admin"
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-gold transition hover:bg-white/10"
+                  className="inline-flex items-center gap-1 rounded-lg border border-gold/40 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-gold transition hover:bg-white/20 sm:text-sm"
                 >
                   <Shield className="h-4 w-4" />
-                  <span className="hidden md:inline">{t.nav.admin}</span>
+                  <span>{t.nav.admin}</span>
                 </Link>
               )}
               <Link

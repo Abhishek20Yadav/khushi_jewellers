@@ -1,6 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Modal } from "@/components/ui/Modal";
 import { useLoginMutation, useRegisterMutation } from "@/features/auth/api/authApi";
@@ -19,11 +21,22 @@ const registerFormSchema = loginFormSchema.extend({
 export function AuthModal() {
   const isOpen = useUiStore((s) => s.isAuthModalOpen);
   const setOpen = useUiStore((s) => s.setAuthModalOpen);
+  const navigate = useNavigate();
   const [mode, setMode] = useState("login");
+  const [showPassword, setShowPassword] = useState(false);
   const { t } = useTranslation();
 
-  const close = () => setOpen(false);
-  const loginMutation = useLoginMutation(close);
+  const close = () => {
+    setShowPassword(false);
+    setOpen(false);
+  };
+  const handleLoginSuccess = (data) => {
+    close();
+    if (data?.user?.isAdmin) {
+      navigate("/admin");
+    }
+  };
+  const loginMutation = useLoginMutation(handleLoginSuccess);
   const registerMutation = useRegisterMutation(close);
 
   const {
@@ -52,6 +65,7 @@ export function AuthModal() {
 
   const toggleMode = () => {
     setMode((prev) => (prev === "login" ? "register" : "login"));
+    setShowPassword(false);
     reset();
   };
 
@@ -90,13 +104,24 @@ export function AuthModal() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-ink">{t.auth.password}</label>
-          <input
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            placeholder={t.auth.passwordPlaceholder}
-            {...register("password")}
-            className="w-full rounded-lg border border-line px-3.5 py-2.5 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/30"
-          />
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              placeholder={t.auth.passwordPlaceholder}
+              {...register("password")}
+              className="w-full rounded-lg border border-line py-2.5 pr-11 pl-3.5 text-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/30"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+              title={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1.5 text-mute transition hover:bg-ivory hover:text-wine"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {errors.password && (
             <p className="mt-1 text-xs text-rose-600">{errors.password.message}</p>
           )}
