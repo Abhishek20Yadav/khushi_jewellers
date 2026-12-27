@@ -29,7 +29,7 @@ export function HomePage() {
     type: selectedType || undefined,
     q: debouncedQ || undefined,
     sort,
-    limit: 60,
+    limit: 100,
   });
 
   const products = data?.products ?? [];

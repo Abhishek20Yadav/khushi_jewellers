@@ -25,14 +25,17 @@ export function createApp() {
     })
   );
 
+  const normalizeOrigin = (url) => url.trim().replace(/\/+$/, "");
+
   const allowedOrigins = env.CLIENT_URL.split(",")
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+        const normalized = origin ? normalizeOrigin(origin) : "";
+        if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(normalized)) {
           callback(null, true);
         } else {
           callback(null, false);
