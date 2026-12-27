@@ -9,14 +9,19 @@ import {
   useUpdateProductMutation,
   useUploadProductImageMutation,
 } from "@/features/products/api/productQueries";
+import { isPriceTBD } from "@/lib/format";
 import { formatTemplate, useTranslation } from "@/lib/i18n";
 
 const productFormSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(140),
   type: z.string().trim().min(2, "Category type is required").max(60),
-  price: z.coerce.number().min(0, "Price must be 0 or greater"),
+  priceTBD: z.boolean().default(false),
+  price: z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
+    z.number().min(0, "Price must be 0 or greater").nullable().optional()
+  ),
   mrp: z.preprocess(
-    (v) => (v === "" || v === undefined ? undefined : Number(v)),
+    (v) => (v === "" || v === undefined || v === null ? undefined : Number(v)),
     z.number().min(0).optional()
   ),
   image: z.string().trim().max(500).optional().default(""),
@@ -28,10 +33,11 @@ const productFormSchema = z.object({
 const DEFAULT_VALUES = {
   name: "",
   type: "",
-  price: 0,
-  mrp: undefined,
+  priceTBD: true,
+  price: "",
+  mrp: "",
   image: "",
-  stock: 50,
+  stock: 1,
   description: "",
   featured: false,
 };
@@ -57,14 +63,17 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
   const watchedImage = watch("image");
   const watchedType = watch("type");
   const watchedName = watch("name");
+  const watchedPriceTBD = watch("priceTBD");
 
   useEffect(() => {
     if (editingProduct) {
+      const tbd = isPriceTBD(editingProduct);
       reset({
         name: editingProduct.name,
         type: editingProduct.type,
-        price: editingProduct.price,
-        mrp: editingProduct.mrp,
+        priceTBD: tbd,
+        price: tbd ? "" : editingProduct.price,
+        mrp: tbd ? "" : (editingProduct.mrp ?? ""),
         image: editingProduct.image || "",
         stock: editingProduct.stock,
         description: editingProduct.description,
@@ -89,9 +98,17 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
   };
 
   const onSubmit = (values) => {
+    const isTbd = values.priceTBD || values.price === null || values.price === undefined || values.price <= 0;
     const payload = {
-      ...values,
-      mrp: values.mrp && values.mrp >= values.price ? values.mrp : undefined,
+      name: values.name,
+      type: values.type,
+      image: values.image || "",
+      stock: values.stock,
+      description: values.description || "",
+      featured: Boolean(values.featured),
+      price: isTbd ? null : values.price,
+      mrp: isTbd ? null : values.mrp && values.mrp >= values.price ? values.mrp : undefined,
+      priceText: isTbd ? "To be decided" : "",
     };
 
     if (editingProduct) {
@@ -155,8 +172,10 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
         <input
           type="number"
           min="0"
+          disabled={watchedPriceTBD}
+          placeholder={watchedPriceTBD ? "To be decided" : "0"}
           {...register("price")}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold"
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold disabled:bg-stone-100 disabled:text-mute"
         />
         {errors.price && <p className="mt-1 text-xs text-rose-600">{errors.price.message}</p>}
       </div>
@@ -166,9 +185,10 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
         <input
           type="number"
           min="0"
-          placeholder={t.admin.fieldMrpPh}
+          disabled={watchedPriceTBD}
+          placeholder={watchedPriceTBD ? "—" : t.admin.fieldMrpPh}
           {...register("mrp")}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold"
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold disabled:bg-stone-100 disabled:text-mute"
         />
       </div>
 
@@ -241,10 +261,16 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-          <input type="checkbox" {...register("featured")} className="h-4 w-4 rounded accent-wine" />
-          <span>{t.admin.markBestseller}</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+            <input type="checkbox" {...register("priceTBD")} className="h-4 w-4 rounded accent-wine" />
+            <span>{t.admin.priceTbdLabel}</span>
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+            <input type="checkbox" {...register("featured")} className="h-4 w-4 rounded accent-wine" />
+            <span>{t.admin.markBestseller}</span>
+          </label>
+        </div>
 
         <div className="flex items-center gap-2">
           {editingProduct && (

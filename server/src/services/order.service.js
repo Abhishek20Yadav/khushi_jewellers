@@ -40,6 +40,13 @@ export async function createOrder(userId, input) {
         throw AppError.badRequest(`${existing.name}: only ${existing.stock} left in stock`);
       }
 
+      if (updatedProduct.price == null || updatedProduct.price <= 0) {
+        deducted.push({ productId, qty });
+        throw AppError.badRequest(
+          `${updatedProduct.name}: price is to be decided. Please call Khushi Jewellers for pricing.`
+        );
+      }
+
       deducted.push({ productId, qty });
       orderItems.push({
         product: updatedProduct._id,

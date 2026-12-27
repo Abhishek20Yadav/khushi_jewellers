@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { connectDatabase, disconnectDatabase } from "../config/db.js";
 import { env } from "../config/env.js";
 import { Product, User } from "../models/index.js";
+import { PHOTO_PRODUCTS } from "./photoProducts.js";
 
 const JEWELLERY_CATALOGUE = {
   Necklace: [
@@ -93,7 +94,7 @@ function toSlug(text) {
 async function seed() {
   await connectDatabase();
 
-  const rows = Object.entries(JEWELLERY_CATALOGUE).flatMap(([type, items]) =>
+  const catalogRows = Object.entries(JEWELLERY_CATALOGUE).flatMap(([type, items]) =>
     items.map(([name, price, icon], index) => ({
       name,
       slug: `${toSlug(name)}-${index + 1}`,
@@ -101,17 +102,22 @@ async function seed() {
       type,
       price,
       mrp: Math.round((price * 1.3) / 10) * 10,
+      priceText: "",
       image: CATEGORY_IMAGES[type] || "/images/jewellery/bridal.svg",
       icon,
-      featured: index === 0,
+      featured: false,
       stock: 50,
       description: `${name} from Khushi Jewellers. Quality checked, gift-ready packing.`,
     }))
   );
 
+  const rows = [...PHOTO_PRODUCTS, ...catalogRows];
+
   await Product.deleteMany({});
   await Product.insertMany(rows);
-  console.log(`Seeded ${rows.length} jewellery products.`);
+  console.log(
+    `Seeded ${rows.length} jewellery products (${PHOTO_PRODUCTS.length} with photos, price: To be decided).`
+  );
 
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
     const hashedPassword = await bcrypt.hash(env.ADMIN_PASSWORD, 12);

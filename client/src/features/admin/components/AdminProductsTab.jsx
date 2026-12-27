@@ -2,7 +2,7 @@ import { Pencil, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { useDeleteProductMutation } from "@/features/products/api/productQueries";
-import { formatINR } from "@/lib/format";
+import { formatProductPrice } from "@/lib/format";
 import { formatTemplate, useTranslation } from "@/lib/i18n";
 import { AdminProductForm } from "./AdminProductForm";
 
@@ -79,7 +79,7 @@ export function AdminProductsTab({ products }) {
                     )}
                   </p>
                   <p className="text-xs text-mute">
-                    {categoryLabel(product.type)} · {formatINR(product.price)} ·{" "}
+                    {categoryLabel(product.type)} · {formatProductPrice(product)} ·{" "}
                     {t.admin.stockLabel}{" "}
                     <span className={product.stock <= 5 ? "font-semibold text-rose-700" : ""}>
                       {product.stock}

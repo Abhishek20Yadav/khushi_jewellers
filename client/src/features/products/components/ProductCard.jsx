@@ -1,12 +1,13 @@
 import { ShoppingBag, Star } from "lucide-react";
 import { ProductImage } from "@/components/ui/ProductImage";
-import { formatINR, getDiscountPercent } from "@/lib/format";
+import { formatINR, formatProductPrice, getDiscountPercent, isPriceTBD } from "@/lib/format";
 import { formatTemplate, useTranslation } from "@/lib/i18n";
 import { useCartStore } from "@/stores/useCartStore";
 
 export function ProductCard({ product, onQuickView }) {
   const addItem = useCartStore((s) => s.addItem);
   const { t, categoryLabel } = useTranslation();
+  const tbd = isPriceTBD(product);
   const discount = getDiscountPercent(product.price, product.mrp);
   const outOfStock = product.stock < 1;
 
@@ -45,9 +46,15 @@ export function ProductCard({ product, onQuickView }) {
         </h3>
 
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-lg font-bold text-wine">{formatINR(product.price)}</span>
-          {product.mrp > product.price && (
-            <span className="text-xs text-mute line-through">{formatINR(product.mrp)}</span>
+          {tbd ? (
+            <span className="text-sm font-semibold text-wine">{formatProductPrice(product)}</span>
+          ) : (
+            <>
+              <span className="text-lg font-bold text-wine">{formatINR(product.price)}</span>
+              {product.mrp > product.price && (
+                <span className="text-xs text-mute line-through">{formatINR(product.mrp)}</span>
+              )}
+            </>
           )}
         </div>
 
@@ -57,23 +64,35 @@ export function ProductCard({ product, onQuickView }) {
           </span>
         )}
 
-        <button
-          type="button"
-          disabled={outOfStock}
-          onClick={() => addItem(product)}
-          className="mt-auto pt-3"
-        >
-          <span
-            className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
-              outOfStock
-                ? "cursor-not-allowed bg-stone-200 text-stone-500"
-                : "bg-gold text-ink hover:bg-gold-light"
-            }`}
+        {tbd ? (
+          <button
+            type="button"
+            onClick={() => onQuickView(product)}
+            className="mt-auto pt-3"
           >
-            {!outOfStock && <ShoppingBag className="h-4 w-4" />}
-            <span>{outOfStock ? t.product.outOfStock : t.product.addToCart}</span>
-          </span>
-        </button>
+            <span className="inline-flex w-full items-center justify-center rounded-lg border border-gold bg-ivory px-3 py-2.5 text-sm font-bold text-wine transition hover:bg-gold/20">
+              {t.product.viewDetails}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={outOfStock}
+            onClick={() => addItem(product)}
+            className="mt-auto pt-3"
+          >
+            <span
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
+                outOfStock
+                  ? "cursor-not-allowed bg-stone-200 text-stone-500"
+                  : "bg-gold text-ink hover:bg-gold-light"
+              }`}
+            >
+              {!outOfStock && <ShoppingBag className="h-4 w-4" />}
+              <span>{outOfStock ? t.product.outOfStock : t.product.addToCart}</span>
+            </span>
+          </button>
+        )}
       </div>
     </article>
   );

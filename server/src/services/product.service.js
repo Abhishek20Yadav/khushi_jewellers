@@ -64,15 +64,29 @@ export async function getProductById(id) {
 }
 
 export async function createProduct(input) {
-  const mrp =
-    input.mrp && input.mrp >= input.price
-      ? input.mrp
-      : Math.round((input.price * 1.3) / 10) * 10;
+  const isTbd =
+    input.price === null ||
+    input.price === undefined ||
+    input.price <= 0 ||
+    (input.priceText && /to be decided/i.test(input.priceText));
 
-  const product = await Product.create({
-    ...input,
-    mrp,
-  });
+  const payload = isTbd
+    ? {
+        ...input,
+        price: null,
+        mrp: null,
+        priceText: input.priceText || "To be decided",
+      }
+    : {
+        ...input,
+        priceText: "",
+        mrp:
+          input.mrp && input.mrp >= input.price
+            ? input.mrp
+            : Math.round((input.price * 1.3) / 10) * 10,
+      };
+
+  const product = await Product.create(payload);
   return product.toJSON();
 }
 
@@ -83,7 +97,21 @@ export async function updateProduct(id, input) {
   }
 
   Object.assign(existing, input);
-  if (input.price !== undefined && input.mrp === undefined && existing.mrp < existing.price) {
+  if (
+    existing.price === null ||
+    existing.price === undefined ||
+    existing.price <= 0 ||
+    (input.priceText && /to be decided/i.test(input.priceText))
+  ) {
+    existing.price = null;
+    existing.mrp = null;
+    existing.priceText = input.priceText || existing.priceText || "To be decided";
+  } else if (
+    input.price !== undefined &&
+    input.mrp === undefined &&
+    (!existing.mrp || existing.mrp < existing.price)
+  ) {
+    existing.priceText = "";
     existing.mrp = Math.round((existing.price * 1.3) / 10) * 10;
   }
 

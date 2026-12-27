@@ -27,8 +27,15 @@ export const createProductSchema = z.object({
     name: z.string().trim().min(2, "Product name is required").max(140),
     category: z.enum(["Jewellery"]).default("Jewellery"),
     type: z.string().trim().min(2, "Jewellery type is required").max(60),
-    price: z.coerce.number().min(0, "Price cannot be negative"),
-    mrp: z.coerce.number().min(0).optional(),
+    price: z.preprocess(
+      (val) => (val === "" || val === undefined || val === null ? null : Number(val)),
+      z.number().min(0, "Price cannot be negative").nullable().optional()
+    ),
+    mrp: z.preprocess(
+      (val) => (val === "" || val === undefined || val === null ? null : Number(val)),
+      z.number().min(0).nullable().optional()
+    ),
+    priceText: z.string().trim().max(80).optional().default(""),
     image: z.string().trim().max(500).optional().default(""),
     icon: z.string().trim().max(16).optional().default("💍"),
     description: z.string().trim().max(1000).default(""),

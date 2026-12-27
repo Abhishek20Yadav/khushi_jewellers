@@ -35,13 +35,19 @@ const productSchema = new Schema(
     },
     price: {
       type: Number,
-      required: true,
+      default: null,
       min: 0,
     },
     mrp: {
       type: Number,
-      required: true,
+      default: null,
       min: 0,
+    },
+    priceText: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 80,
     },
     image: {
       type: String,
@@ -89,8 +95,17 @@ productSchema.pre("validate", function (next) {
     const suffix = this._id ? this._id.toString().slice(-4) : Math.random().toString(36).slice(2, 6);
     this.slug = `${toSlug(this.name)}-${suffix}`;
   }
-  if (!this.mrp || this.mrp < this.price) {
-    this.mrp = Math.round((this.price * 1.3) / 10) * 10;
+  if (this.price == null || this.price <= 0) {
+    this.price = null;
+    this.mrp = null;
+    if (!this.priceText) {
+      this.priceText = "To be decided";
+    }
+  } else {
+    this.priceText = "";
+    if (!this.mrp || this.mrp < this.price) {
+      this.mrp = Math.round((this.price * 1.3) / 10) * 10;
+    }
   }
   next();
 });
