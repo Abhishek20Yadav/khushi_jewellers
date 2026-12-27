@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { isPriceTBD } from "@/lib/format";
+import { isNonFixedPrice } from "@/lib/format";
 import { formatTemplate, getTranslation } from "@/lib/i18n";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 
@@ -11,7 +11,7 @@ export const useCartStore = create(
       items: [],
       addItem: (product) => {
         const t = getTranslation(useLanguageStore.getState().lang);
-        if (isPriceTBD(product)) {
+        if (isNonFixedPrice(product)) {
           toast.info(t.product.priceTbdToast);
           return;
         }

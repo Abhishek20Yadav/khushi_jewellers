@@ -43,6 +43,16 @@ const productSchema = new Schema(
       default: null,
       min: 0,
     },
+    priceMin: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    priceMax: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
     priceText: {
       type: String,
       default: "",
@@ -95,13 +105,27 @@ productSchema.pre("validate", function (next) {
     const suffix = this._id ? this._id.toString().slice(-4) : Math.random().toString(36).slice(2, 6);
     this.slug = `${toSlug(this.name)}-${suffix}`;
   }
-  if (this.price == null || this.price <= 0) {
+  const hasRange = (this.priceMin != null && this.priceMin > 0) || (this.priceMax != null && this.priceMax > 0);
+  if (hasRange) {
+    if (this.priceMin != null && this.priceMax != null && this.priceMin > this.priceMax) {
+      const tmp = this.priceMin;
+      this.priceMin = this.priceMax;
+      this.priceMax = tmp;
+    }
     this.price = null;
     this.mrp = null;
+    this.priceText = "";
+  } else if (this.price == null || this.price <= 0) {
+    this.price = null;
+    this.mrp = null;
+    this.priceMin = null;
+    this.priceMax = null;
     if (!this.priceText) {
       this.priceText = "To be decided";
     }
   } else {
+    this.priceMin = null;
+    this.priceMax = null;
     this.priceText = "";
     if (!this.mrp || this.mrp < this.price) {
       this.mrp = Math.round((this.price * 1.3) / 10) * 10;

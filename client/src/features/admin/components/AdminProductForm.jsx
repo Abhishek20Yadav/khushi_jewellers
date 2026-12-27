@@ -9,23 +9,22 @@ import {
   useUpdateProductMutation,
   useUploadProductImageMutation,
 } from "@/features/products/api/productQueries";
-import { isPriceTBD } from "@/lib/format";
+import { formatProductPrice, isPriceRange, isPriceTBD } from "@/lib/format";
 import { formatTemplate, useTranslation } from "@/lib/i18n";
+
+const numOrNull = (v) =>
+  v === "" || v === undefined || v === null || Number.isNaN(Number(v)) ? null : Number(v);
 
 const productFormSchema = z.object({
   name: z.string().trim().min(2, "Product name is required").max(140),
   type: z.string().trim().min(2, "Category type is required").max(60),
-  priceTBD: z.boolean().default(false),
-  price: z.preprocess(
-    (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
-    z.number().min(0, "Price must be 0 or greater").nullable().optional()
-  ),
-  mrp: z.preprocess(
-    (v) => (v === "" || v === undefined || v === null ? undefined : Number(v)),
-    z.number().min(0).optional()
-  ),
+  priceMode: z.enum(["range", "fixed", "tbd"]).default("range"),
+  priceMin: z.preprocess(numOrNull, z.number().min(0).nullable().optional()),
+  priceMax: z.preprocess(numOrNull, z.number().min(0).nullable().optional()),
+  price: z.preprocess(numOrNull, z.number().min(0).nullable().optional()),
+  mrp: z.preprocess(numOrNull, z.number().min(0).nullable().optional()),
   image: z.string().trim().max(500).optional().default(""),
-  stock: z.coerce.number().int().min(0, "Stock cannot be negative").default(50),
+  stock: z.coerce.number().int().min(0, "Stock cannot be negative").default(1),
   description: z.string().trim().max(1000).default(""),
   featured: z.boolean().default(false),
 });
@@ -33,7 +32,9 @@ const productFormSchema = z.object({
 const DEFAULT_VALUES = {
   name: "",
   type: "",
-  priceTBD: true,
+  priceMode: "range",
+  priceMin: "",
+  priceMax: "",
   price: "",
   mrp: "",
   image: "",
@@ -46,7 +47,7 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
   const createMutation = useCreateProductMutation();
   const updateMutation = useUpdateProductMutation();
   const uploadImageMutation = useUploadProductImageMutation();
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
 
   const {
     register,
@@ -63,17 +64,26 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
   const watchedImage = watch("image");
   const watchedType = watch("type");
   const watchedName = watch("name");
-  const watchedPriceTBD = watch("priceTBD");
+  const watchedMode = watch("priceMode");
+  const watchedMin = watch("priceMin");
+  const watchedMax = watch("priceMax");
+  const watchedPrice = watch("price");
 
   useEffect(() => {
     if (editingProduct) {
-      const tbd = isPriceTBD(editingProduct);
+      const mode = isPriceRange(editingProduct)
+        ? "range"
+        : isPriceTBD(editingProduct)
+          ? "tbd"
+          : "fixed";
       reset({
         name: editingProduct.name,
         type: editingProduct.type,
-        priceTBD: tbd,
-        price: tbd ? "" : editingProduct.price,
-        mrp: tbd ? "" : (editingProduct.mrp ?? ""),
+        priceMode: mode,
+        priceMin: editingProduct.priceMin ?? "",
+        priceMax: editingProduct.priceMax ?? "",
+        price: mode === "fixed" ? (editingProduct.price ?? "") : "",
+        mrp: mode === "fixed" ? (editingProduct.mrp ?? "") : "",
         image: editingProduct.image || "",
         stock: editingProduct.stock,
         description: editingProduct.description,
@@ -97,19 +107,53 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
     e.target.value = "";
   };
 
+  const pricePreview = formatProductPrice(
+    watchedMode === "range"
+      ? { priceMin: numOrNull(watchedMin), priceMax: numOrNull(watchedMax) }
+      : watchedMode === "fixed"
+        ? { price: numOrNull(watchedPrice) }
+        : { price: null, priceText: "To be decided" },
+    lang
+  );
+
   const onSubmit = (values) => {
-    const isTbd = values.priceTBD || values.price === null || values.price === undefined || values.price <= 0;
-    const payload = {
+    const base = {
       name: values.name,
       type: values.type,
       image: values.image || "",
       stock: values.stock,
       description: values.description || "",
       featured: Boolean(values.featured),
-      price: isTbd ? null : values.price,
-      mrp: isTbd ? null : values.mrp && values.mrp >= values.price ? values.mrp : undefined,
-      priceText: isTbd ? "To be decided" : "",
     };
+
+    let pricing;
+    if (values.priceMode === "range" && ((values.priceMin ?? 0) > 0 || (values.priceMax ?? 0) > 0)) {
+      pricing = {
+        price: null,
+        mrp: null,
+        priceMin: values.priceMin && values.priceMin > 0 ? values.priceMin : null,
+        priceMax: values.priceMax && values.priceMax > 0 ? values.priceMax : null,
+        priceText: "",
+      };
+    } else if (values.priceMode === "fixed" && values.price && values.price > 0) {
+      pricing = {
+        price: values.price,
+        mrp: values.mrp && values.mrp >= values.price ? values.mrp : undefined,
+        priceMin: null,
+        priceMax: null,
+        priceText: "",
+      };
+    } else {
+      pricing = {
+        price: null,
+        mrp: null,
+        priceMin: null,
+        priceMax: null,
+        priceText: "To be decided",
+      };
+    }
+
+    const payload = { ...base, ...pricing };
 
     if (editingProduct) {
       updateMutation.mutate(
@@ -168,31 +212,6 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-mute">{t.admin.fieldPrice}</label>
-        <input
-          type="number"
-          min="0"
-          disabled={watchedPriceTBD}
-          placeholder={watchedPriceTBD ? "To be decided" : "0"}
-          {...register("price")}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold disabled:bg-stone-100 disabled:text-mute"
-        />
-        {errors.price && <p className="mt-1 text-xs text-rose-600">{errors.price.message}</p>}
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-mute">{t.admin.fieldMrp}</label>
-        <input
-          type="number"
-          min="0"
-          disabled={watchedPriceTBD}
-          placeholder={watchedPriceTBD ? "—" : t.admin.fieldMrpPh}
-          {...register("mrp")}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-gold disabled:bg-stone-100 disabled:text-mute"
-        />
-      </div>
-
-      <div>
         <label className="mb-1 block text-xs font-medium text-mute">{t.admin.fieldStock}</label>
         <input
           type="number"
@@ -202,14 +221,104 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
         />
       </div>
 
+      {/* Pricing mode selector */}
+      <div className="rounded-xl border border-line bg-ivory/60 p-3 sm:col-span-2 lg:col-span-3">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-ink">{t.admin.priceModeLabel}</span>
+          <span className="rounded-full bg-white px-3 py-0.5 text-xs font-bold text-wine shadow-xs">
+            Preview: {pricePreview}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-white p-1">
+          {[
+            { key: "range", label: t.admin.priceModeRange },
+            { key: "fixed", label: t.admin.priceModeFixed },
+            { key: "tbd", label: t.admin.priceModeTbd },
+          ].map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => setValue("priceMode", opt.key, { shouldDirty: true })}
+              className={`rounded-md px-2 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                watchedMode === opt.key
+                  ? "bg-wine text-white"
+                  : "text-mute hover:text-ink"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {watchedMode === "range" && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-mute">
+                {t.admin.fieldPriceMin}
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 1500"
+                {...register("priceMin")}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-gold"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-mute">
+                {t.admin.fieldPriceMax}
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 3500"
+                {...register("priceMax")}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-gold"
+              />
+            </div>
+          </div>
+        )}
+
+        {watchedMode === "fixed" && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-mute">
+                {t.admin.fieldPrice}
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 1999"
+                {...register("price")}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-gold"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-mute">
+                {t.admin.fieldMrp}
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder={t.admin.fieldMrpPh}
+                {...register("mrp")}
+                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-gold"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="sm:col-span-2 lg:col-span-3">
         <label className="mb-1.5 block text-xs font-medium text-mute">{t.admin.fieldImage}</label>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-ivory/50 p-3">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-white">
             <ProductImage
               image={watchedImage}
               type={watchedType}
               alt={watchedName || "Preview"}
+              className="h-full w-full object-contain p-1"
             />
           </div>
 
@@ -261,16 +370,10 @@ export function AdminProductForm({ editingProduct, existingTypes, onCancelEdit }
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-            <input type="checkbox" {...register("priceTBD")} className="h-4 w-4 rounded accent-wine" />
-            <span>{t.admin.priceTbdLabel}</span>
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-            <input type="checkbox" {...register("featured")} className="h-4 w-4 rounded accent-wine" />
-            <span>{t.admin.markBestseller}</span>
-          </label>
-        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+          <input type="checkbox" {...register("featured")} className="h-4 w-4 rounded accent-wine" />
+          <span>{t.admin.markBestseller}</span>
+        </label>
 
         <div className="flex items-center gap-2">
           {editingProduct && (

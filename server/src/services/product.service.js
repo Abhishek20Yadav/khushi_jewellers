@@ -63,30 +63,51 @@ export async function getProductById(id) {
   return product;
 }
 
-export async function createProduct(input) {
+function normalizePricing(input, existing = null) {
+  const rawMin = input.priceMin !== undefined ? input.priceMin : existing?.priceMin;
+  const rawMax = input.priceMax !== undefined ? input.priceMax : existing?.priceMax;
+  const rawPrice = input.price !== undefined ? input.price : existing?.price;
+  const rawMrp = input.mrp !== undefined ? input.mrp : existing?.mrp;
+
+  const hasMin = rawMin != null && rawMin > 0;
+  const hasMax = rawMax != null && rawMax > 0;
+
+  if (hasMin || hasMax) {
+    let min = hasMin ? Number(rawMin) : null;
+    let max = hasMax ? Number(rawMax) : null;
+    if (min != null && max != null && min > max) {
+      [min, max] = [max, min];
+    }
+    return { price: null, mrp: null, priceMin: min, priceMax: max, priceText: "" };
+  }
+
   const isTbd =
-    input.price === null ||
-    input.price === undefined ||
-    input.price <= 0 ||
+    rawPrice === null ||
+    rawPrice === undefined ||
+    rawPrice <= 0 ||
     (input.priceText && /to be decided/i.test(input.priceText));
 
-  const payload = isTbd
-    ? {
-        ...input,
-        price: null,
-        mrp: null,
-        priceText: input.priceText || "To be decided",
-      }
-    : {
-        ...input,
-        priceText: "",
-        mrp:
-          input.mrp && input.mrp >= input.price
-            ? input.mrp
-            : Math.round((input.price * 1.3) / 10) * 10,
-      };
+  if (isTbd) {
+    return {
+      price: null,
+      mrp: null,
+      priceMin: null,
+      priceMax: null,
+      priceText: input.priceText || existing?.priceText || "To be decided",
+    };
+  }
 
-  const product = await Product.create(payload);
+  const price = Number(rawPrice);
+  const mrp = rawMrp && rawMrp >= price ? Number(rawMrp) : Math.round((price * 1.3) / 10) * 10;
+  return { price, mrp, priceMin: null, priceMax: null, priceText: "" };
+}
+
+export async function createProduct(input) {
+  const pricing = normalizePricing(input);
+  const product = await Product.create({
+    ...input,
+    ...pricing,
+  });
   return product.toJSON();
 }
 
@@ -97,23 +118,7 @@ export async function updateProduct(id, input) {
   }
 
   Object.assign(existing, input);
-  if (
-    existing.price === null ||
-    existing.price === undefined ||
-    existing.price <= 0 ||
-    (input.priceText && /to be decided/i.test(input.priceText))
-  ) {
-    existing.price = null;
-    existing.mrp = null;
-    existing.priceText = input.priceText || existing.priceText || "To be decided";
-  } else if (
-    input.price !== undefined &&
-    input.mrp === undefined &&
-    (!existing.mrp || existing.mrp < existing.price)
-  ) {
-    existing.priceText = "";
-    existing.mrp = Math.round((existing.price * 1.3) / 10) * 10;
-  }
+  Object.assign(existing, normalizePricing(input, existing));
 
   await existing.save();
   return existing.toJSON();

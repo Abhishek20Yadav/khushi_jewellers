@@ -10,7 +10,7 @@ export function AdminProductsTab({ products }) {
   const [editingProduct, setEditingProduct] = useState(null);
   const [search, setSearch] = useState("");
   const deleteMutation = useDeleteProductMutation();
-  const { t, categoryLabel } = useTranslation();
+  const { lang, t, categoryLabel } = useTranslation();
 
   const existingTypes = useMemo(
     () => Array.from(new Set(products.map((p) => p.type))).sort(),
@@ -79,7 +79,7 @@ export function AdminProductsTab({ products }) {
                     )}
                   </p>
                   <p className="text-xs text-mute">
-                    {categoryLabel(product.type)} · {formatProductPrice(product)} ·{" "}
+                    {categoryLabel(product.type)} · {formatProductPrice(product, lang)} ·{" "}
                     {t.admin.stockLabel}{" "}
                     <span className={product.stock <= 5 ? "font-semibold text-rose-700" : ""}>
                       {product.stock}

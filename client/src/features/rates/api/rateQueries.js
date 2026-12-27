@@ -31,10 +31,6 @@ export function useUpdateDailyRateMutation() {
       void queryClient.invalidateQueries({ queryKey: rateKeys.daily });
       toast.success(t.admin.rateSavedToast);
     },
-    onSuccess: () => {
-      const t = getTranslation(useLanguageStore.getState().lang);
-      toast.info(t.rates.rateUploadReminder);
-    },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 }
@@ -50,10 +46,6 @@ export function useUploadRateImageMutation() {
         },
       });
       return res.data.data.url;
-    },
-    onSuccess: () => {
-      const t = getTranslation(useLanguageStore.getState().lang);
-      toast.info(t.rates.rateUploadReminder);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });

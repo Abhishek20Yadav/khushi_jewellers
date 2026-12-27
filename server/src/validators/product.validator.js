@@ -35,6 +35,14 @@ export const createProductSchema = z.object({
       (val) => (val === "" || val === undefined || val === null ? null : Number(val)),
       z.number().min(0).nullable().optional()
     ),
+    priceMin: z.preprocess(
+      (val) => (val === "" || val === undefined || val === null ? null : Number(val)),
+      z.number().min(0, "Minimum price cannot be negative").nullable().optional()
+    ),
+    priceMax: z.preprocess(
+      (val) => (val === "" || val === undefined || val === null ? null : Number(val)),
+      z.number().min(0, "Maximum price cannot be negative").nullable().optional()
+    ),
     priceText: z.string().trim().max(80).optional().default(""),
     image: z.string().trim().max(500).optional().default(""),
     icon: z.string().trim().max(16).optional().default("💍"),
