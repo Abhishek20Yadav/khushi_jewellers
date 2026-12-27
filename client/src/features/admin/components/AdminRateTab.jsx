@@ -37,6 +37,8 @@ export function AdminRateTab() {
   const uploadMutation = useUploadRateImageMutation();
   const [ocrProgress, setOcrProgress] = useState(null);
   const [localFile, setLocalFile] = useState(null);
+  const [scannedText, setScannedText] = useState("");
+  const [hydrated, setHydrated] = useState(false);
 
   const { register, handleSubmit, reset, setValue, watch } = useForm({
     resolver: zodResolver(rateSchema),
@@ -58,7 +60,7 @@ export function AdminRateTab() {
   });
 
   useEffect(() => {
-    if (rate) {
+    if (rate && !hydrated) {
       reset({
         title: rate.title || "आज का सोना-चाँदी भाव",
         imageUrl: rate.imageUrl || "",
@@ -74,8 +76,9 @@ export function AdminRateTab() {
         note: rate.note || "",
         isActive: rate.isActive ?? true,
       });
+      setHydrated(true);
     }
-  }, [rate, reset]);
+  }, [rate, hydrated, reset]);
 
   const watchedImage = watch("imageUrl");
   const watchedGold = watch("goldRate");
@@ -95,6 +98,7 @@ export function AdminRateTab() {
     try {
       setOcrProgress(0);
       const parsed = await extractRatesFromImage(source, (pct) => setOcrProgress(pct));
+      setScannedText(parsed.rawText || "");
       let foundAny = false;
       const fill = (field, val) => {
         if (val) {
@@ -204,6 +208,17 @@ export function AdminRateTab() {
             <div className="mt-3 rounded-lg border border-gold/50 bg-amber-50 px-3 py-2 text-xs font-semibold text-wine">
               {formatTemplate(t.admin.rateReadingOcr, { percent: ocrProgress })}
             </div>
+          )}
+
+          {scannedText && !isOcrBusy && (
+            <details className="mt-3 rounded-lg border border-line bg-white px-3 py-2 text-xs text-mute">
+              <summary className="cursor-pointer font-semibold text-wine">
+                {t.admin.rateScannedTextBtn}
+              </summary>
+              <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap rounded bg-ivory p-2 text-[11px] text-ink">
+                {scannedText}
+              </pre>
+            </details>
           )}
 
           <input

@@ -89,6 +89,21 @@ export function useDeleteProductMutation() {
   });
 }
 
+export function useBulkDeleteProductsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids) => {
+      const res = await apiClient.post("/products/bulk-delete", { ids });
+      return res.data.data;
+    },
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: productKeys.all });
+      toast.success(`${data.deletedCount} items deleted`);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+}
+
 export function useUploadProductImageMutation() {
   return useMutation({
     mutationFn: async (file) => {

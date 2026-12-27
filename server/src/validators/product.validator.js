@@ -58,3 +58,12 @@ export const updateProductSchema = z.object({
   }),
   body: createProductSchema.shape.body.partial(),
 });
+
+export const bulkDeleteProductsSchema = z.object({
+  body: z.object({
+    ids: z
+      .array(z.string().regex(objectIdRegex, "Invalid product ID"))
+      .min(1, "Select at least one product to delete")
+      .max(100, "Cannot delete more than 100 products at once"),
+  }),
+});

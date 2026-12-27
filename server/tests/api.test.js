@@ -237,4 +237,33 @@ describe("Khushi Jewellers API v1", () => {
     expect(adminPut.status).toBe(200);
     expect(adminPut.body.data.phone).toBe("9876543210");
   });
+
+  it("POST /api/v1/products/bulk-delete removes multiple selected products for admin", async () => {
+    const unauthRes = await request(app)
+      .post("/api/v1/products/bulk-delete")
+      .send({ ids: ["507f1f77bcf86cd799439011"] });
+    expect(unauthRes.status).toBe(401);
+
+    const adminToken = makeToken({ id: "507f1f77bcf86cd799439001", isAdmin: true });
+    const invalidRes = await request(app)
+      .post("/api/v1/products/bulk-delete")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ ids: [] });
+    expect(invalidRes.status).toBe(400);
+
+    vi.spyOn(productService, "bulkDeleteProducts").mockResolvedValue({
+      deletedCount: 2,
+      ids: ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"],
+    });
+
+    const validRes = await request(app)
+      .post("/api/v1/products/bulk-delete")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        ids: ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"],
+      });
+
+    expect(validRes.status).toBe(200);
+    expect(validRes.body.data.deletedCount).toBe(2);
+  });
 });

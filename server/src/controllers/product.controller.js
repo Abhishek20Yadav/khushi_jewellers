@@ -30,3 +30,10 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   const result = await productService.deleteProduct(req.params.id);
   sendSuccess(res, result, { message: "Product removed from catalogue" });
 });
+
+export const bulkDeleteProducts = asyncHandler(async (req, res) => {
+  const result = await productService.bulkDeleteProducts(req.body.ids);
+  sendSuccess(res, result, {
+    message: `${result.deletedCount} products removed from catalogue`,
+  });
+});

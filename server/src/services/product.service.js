@@ -131,3 +131,9 @@ export async function deleteProduct(id) {
   }
   return { id };
 }
+
+export async function bulkDeleteProducts(ids) {
+  const uniqueIds = Array.from(new Set(ids));
+  const result = await Product.deleteMany({ _id: { $in: uniqueIds } });
+  return { deletedCount: result.deletedCount ?? 0, ids: uniqueIds };
+}
