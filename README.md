@@ -90,7 +90,7 @@ khushi-jewellers/
 
 ## Deploy on Render (Backend) + Vercel (Frontend)
 
-### 1. Push Code to GitHub
+### 1. Pushh Code to GitHub
 Make sure `server/.env` and `client/.env` are NOT committed (`.gitignore` already excludes them).
 
 ### 2. Deploy Backend on Render
