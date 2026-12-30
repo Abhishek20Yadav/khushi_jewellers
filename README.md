@@ -121,5 +121,5 @@ Make sure `server/.env` and `client/.env` are NOT committed (`.gitignore` alread
    - `VITE_API_URL=https://<your-render-service>.onrender.com` *(no trailing slash)*
 4. Deploy, copy your `https://...vercel.app` URL, and set `CLIENT_URL` on Render to that exact URL!
 
-5. visit this https://client-g3jj.vercel.app/ for khushi_jewellers
+5. visit this https://khushi-jewellers-raebareli.vercel.app/ for khushi_jewellers
    
